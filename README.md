@@ -24,29 +24,53 @@ Abhaya SOS is a student-built IoT prototype that lets a user trigger an emergenc
 ## System overview
 
 ```text
-                         SOS push button
-                                │
-                                ▼
-                    ┌────────────────────────┐
-                    │      Main ESP32        │
-                    │                        │
-                    │ Button · GPS · LCD     │
-                    │ Buzzer · Wi-Fi         │
-                    └──────────┬─────────────┘
-                               │
-                 ┌─────────────┼──────────────┐
-                 │             │              │
-                 ▼             ▼              ▼
-              GPS UART    WhatsApp API   Camera request
-                                │              │
-                                │              ▼
-                                │    ┌──────────────────┐
-                                │    │   ESP32-CAM      │
-                                │    │ OV3660 · JPEG    │
-                                │    └────────┬─────────┘
-                                │             │ HTTPS
-                                └─────────────┴──────────────► WhatsApp recipient
+ NEO-6M GPS ──UART2 (GPIO32/33)──► ┌──────────────────────────────┐
+ SOS button ──GPIO23──────────────► │ Main ESP32                  │
+ LCD ────────I2C (GPIO21/22) ◄──── │ GPS · button · LCD · buzzer  │
+ Buzzer ─────GPIO25───────────────► │ Wi-Fi · text alert control   │
+                                   │ 10.133.165.163               │
+                                   └──────────────┬───────────────┘
+                                                  │
+                         HTTPS JSON /messages     │ text + map link
+                                                  ▼
+                                        ┌────────────────────────┐
+                                        │ WhatsApp Cloud API     │
+                                        └───────────┬────────────┘
+                                                    │
+                                                    ▼
+                                             Emergency recipient
+
+ Main ESP32 ──HTTP POST /capture + X-Camera-Key──► ┌─────────────────────┐
+                                                   │ ESP32-CAM           │
+                                                   │ AI Thinker · OV3660 │
+                                                   │ 10.133.165.164      │
+                                                   └──────────┬──────────┘
+                                                              │
+                                      HTTPS multipart /media   │ JPEG upload
+                                                              ▼
+                                                   WhatsApp Cloud API
+                                                   media ID + image
 ```
+
+### Implemented data paths
+
+1. The NEO-6M GPS sends coordinates to the main ESP32 over UART2: GPS TX → GPIO32 and GPS RX → GPIO33.
+2. The SOS button on GPIO23 starts the workflow. The main ESP32 drives the LCD over I2C (GPIO21/GPIO22) and the buzzer on GPIO25.
+3. The main ESP32 connects to the `ERakshya` Wi-Fi network and sends the text alert, including the Google Maps link, to the WhatsApp Cloud API over HTTPS.
+4. The main ESP32 sends an authenticated HTTP `POST /capture` request to the ESP32-CAM at the configured camera URL. The shared `X-Camera-Key` prevents unauthorised local capture requests.
+5. The ESP32-CAM captures a JPEG from the OV3660, uploads it to the WhatsApp `/media` endpoint as multipart form data, receives a media ID, and sends the image through the WhatsApp `/messages` endpoint.
+6. Both boards use the same Wi-Fi hotspot; they do not require a direct UART connection to each other during normal operation.
+
+### Current firmware network map
+
+| Node | Address / endpoint | Role |
+| --- | --- | --- |
+| Main ESP32 | `10.133.165.163` in the current sketch | GPS, SOS input, LCD, buzzer, text alert, camera trigger |
+| ESP32-CAM | `10.133.165.164` in the current sketch | OV3660 capture, authenticated `/capture` endpoint, image upload |
+| WhatsApp Cloud API | `https://graph.facebook.com/v23.0/{PHONE_NUMBER_ID}/messages` | Text and image message requests |
+| Camera trigger | `http://CAMERA_IP/capture` | Local HTTP `POST` from the main ESP32 to the camera |
+
+The static IPs above are specific to the supplied hotspot configuration. If the network changes, update both firmware sketches together or replace the static configuration with DHCP and copy the camera’s assigned IP into the main ESP32 configuration.
 
 ### Alert sequence
 
@@ -54,8 +78,8 @@ Abhaya SOS is a student-built IoT prototype that lets a user trigger an emergenc
 2. A debounced SOS button press starts the alert sequence and activates the buzzer.
 3. The controller reads the most recent valid GPS fix and builds a map URL.
 4. A WhatsApp text alert is sent through the WhatsApp Cloud API.
-5. The controller requests a capture from the ESP32-CAM over the local Wi-Fi network.
-6. The camera captures a JPEG and sends it through the configured WhatsApp workflow.
+5. The controller requests `/capture` from the ESP32-CAM over the local Wi-Fi network using `X-Camera-Key`.
+6. The camera captures an OV3660 JPEG, uploads it to `/media`, obtains a media ID, and sends the image through `/messages`.
 7. The LCD and buzzer report success or failure, then the system returns to monitoring.
 
 ## Hardware
