@@ -518,3 +518,57 @@ void setup() {
 // =================================================
 
 void loop() {
+
+    // CONTINUOUS GPS READING
+
+    readGPS();
+
+    // READ SOS BUTTON
+
+    bool reading = digitalRead(SOS_BUTTON);
+
+    // DETECT RAW BUTTON CHANGE
+
+    if (reading != lastRawButtonState) {
+
+        lastRawButtonState = reading;
+
+        lastDebounceTime = millis();
+    }
+
+    // CHECK STABLE BUTTON STATE
+
+    if (millis() - lastDebounceTime >= debounceDelay) {
+
+        if (reading != stableButtonState) {
+
+            stableButtonState = reading;
+
+            // TRIGGER ONCE WHEN BUTTON IS PRESSED
+
+            if (stableButtonState == LOW) {
+
+                Serial.println();
+                Serial.println("SOS BUTTON PRESSED!");
+
+                sendSOS();
+            }
+
+            if (stableButtonState == HIGH) {
+
+                Serial.println("SOS BUTTON RELEASED");
+            }
+        }
+    }
+
+    // WIFI RECONNECTION
+
+    if (WiFi.status() != WL_CONNECTED) {
+
+        Serial.println("WiFi disconnected!");
+
+        connectWiFi();
+    }
+
+    delay(10);
+}
