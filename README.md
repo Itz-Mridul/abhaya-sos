@@ -25,9 +25,9 @@ Abhaya SOS is a student-built IoT prototype that lets a user trigger an emergenc
 
 ```text
  NEO-6M GPS ──UART2 (GPIO32/33)──► ┌──────────────────────────────┐
- SOS button ──GPIO23──────────────► │ Main ESP32                  │
+ SOS button ──GPIO23──────────────►│ Main ESP32                   │
  LCD ────────I2C (GPIO21/22) ◄──── │ GPS · button · LCD · buzzer  │
- Buzzer ─────GPIO25───────────────► │ Wi-Fi · text alert control   │
+ Buzzer ─────GPIO25───────────────►│ Wi-Fi · text alert control   │
                                    │ 10.133.165.163               │
                                    └──────────────┬───────────────┘
                                                   │
