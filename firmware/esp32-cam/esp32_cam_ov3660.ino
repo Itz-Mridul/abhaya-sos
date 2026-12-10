@@ -11,7 +11,7 @@
 //                 WIFI CONFIGURATION
 // =====================================================
 
-const char* ssid = "ERakshya";
+const char* ssid = "abhya";
 const char* password = "REPLACE_WITH_NEW_HOTSPOT_PASSWORD";
 
 // Static IP configuration
