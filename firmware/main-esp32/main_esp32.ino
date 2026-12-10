@@ -29,7 +29,7 @@
 //              WIFI CONFIGURATION
 // =================================================
 
-const char* ssid = "ERakshya";
+const char* ssid = "abhya-sos";
 
 // Use your newly changed hotspot password.
 const char* password = "REPLACE_WITH_NEW_HOTSPOT_PASSWORD";
